@@ -32,8 +32,7 @@ Start with the first row. Add a row only when the user needs it.
 5. Do not use frames, new windows, downloads, WebRTC or links to other sites. The player blocks them. Show an address as text, and show an export as text that the user can copy.
 6. Call `preventDefault()` in every form submit.
 7. Expect a reload at any time: after an assistant or another program changes the data, the player loads the page again. State that is only in memory is lost, for example a half-filled form.
-8. Use hash routes (`#/settings`), not history routes (`/settings`). A page on a history route cannot load again: it keeps the old data on the screen, and the player does not save its later changes.
-
+8. Use hash routes (`#/settings`), not history routes (`/settings`). A document opens at `/`. When the player loads the page again, it goes back to that address: a hash route stays, a history route is lost.
 9. Use dialogs in the page, not `alert`, `confirm` or `prompt`. Give `crypto.randomUUID` a fallback. The page runs in the web engine of the system (WebKit on macOS and Linux, Chromium on Windows), and these can differ.
 
 Inline scripts and styles work. `data:` and `blob:` images work. Use relative paths to the files of the page.

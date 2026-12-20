@@ -51,7 +51,18 @@ function restored(value: unknown): string {
   return text
 }
 
+/** The address of the file this page was loaded from. A page with history routes shows addresses that are no file. */
+const served = location.pathname + location.search
+
+/** Loads the page again from its file; an address that is no file would leave the old page in place. */
+function reload(): void {
+  history.replaceState(null, '', served + location.hash)
+  location.reload()
+}
+
 export function install(): void {
+  // The player sends this event after an outside program changed the storage.
+  window.addEventListener('blok:reload', reload)
   const loaded = load()
   if (!loaded) return
   const data = new Map(Object.entries(loaded.items).map(([key, value]) => [key, restored(value)]))
@@ -66,7 +77,7 @@ export function install(): void {
     invoke('blok_storage_write', { items, version: loaded.version })
       .catch((err: { code?: string }) => {
         // An outside program changed the storage: the page starts again from it.
-        if (err?.code === 'STALE') location.reload()
+        if (err?.code === 'STALE') reload()
         else console.error('[blok] storage is not saved', err)
       })
       .finally(() => {

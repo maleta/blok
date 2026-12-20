@@ -15,8 +15,11 @@ pub fn host_for(key: &str) -> String {
     format!("{key}.localhost")
 }
 
+/// Address a document opens at. An `index.html` opens at its folder, `/` by default, because that is where
+/// history routers start.
 pub fn entry_url(key: &str, entry: &str) -> String {
     let path = entry.strip_prefix("app/").unwrap_or(entry);
+    let path = path.strip_suffix("index.html").filter(|folder| folder.is_empty() || folder.ends_with('/')).unwrap_or(path);
     format!("{SCHEME}://{}/{path}", host_for(key))
 }
 
@@ -127,6 +130,14 @@ mod tests {
         assert!(!is_own_url(&"https://blok.abc123.localhost/x".parse().unwrap(), key));
         assert!(!is_own_url(&"blok://other.localhost/".parse().unwrap(), key));
         assert!(!is_own_url(&"https://evil.example/".parse().unwrap(), key));
+    }
+
+    #[test]
+    fn an_index_page_opens_at_its_folder() {
+        assert_eq!(entry_url("abc123", "app/index.html"), "blok://abc123.localhost/");
+        assert_eq!(entry_url("abc123", "app/tour/index.html"), "blok://abc123.localhost/tour/");
+        assert_eq!(entry_url("abc123", "app/start.html"), "blok://abc123.localhost/start.html");
+        assert_eq!(entry_url("abc123", "app/myindex.html"), "blok://abc123.localhost/myindex.html");
     }
 
     #[test]
