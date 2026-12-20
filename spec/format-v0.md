@@ -106,6 +106,7 @@ In a document that has a slice named `storage`, `window.localStorage` of the pag
   - an item that JSON text cannot carry as it is (a lone surrogate), or that starts with U+0000, is kept as U+0000 followed by the base64 of its UTF-16 code units, low byte first;
   - every other item is kept as the string.
 - A member that is not a string, put there by `data/storage.json` or an outside client, reaches the page as its JSON text.
+- An entry page named `index.html` opens at the address of its folder: `/` for the default entry.
 - The items are there when the first script of the page runs. A write is saved into the file a moment later, without a call from the page, and when the window closes or the runtime exits. When a save fails, the runtime tells the user once and the items stay in memory; Save As writes them to another file, and a window with such items asks before it closes. A write that the document refuses (the slice's schema) is not kept; the runtime tells the user, and the window asks before it closes.
 - The items hold at most 5 MiB of UTF-16 code units, keys included. A write past that throws `QuotaExceededError`, as in a browser.
 - An outside write is a JSON Patch document that the runtime applies to the saved value, validates and saves. A caller that needs a precondition uses the `test` operation. After an outside write to the slice, the runtime loads the page again from the address it was first loaded from, with the current fragment, so the page starts from the new items. A page write made before that load is dropped.

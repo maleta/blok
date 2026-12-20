@@ -95,6 +95,7 @@ describe('outside access through blok mcp', () => {
     expect((await writing).value).toEqual({ mine: 'from the page', note: 'from outside' })
     await session.switchToTitle('Storage')
     expect(await session.waitFor<string>("return !window.before && document.getElementById('note')?.textContent")).toBe('from outside')
+    expect(await session.run<string>('return location.pathname')).toBe('/')
 
     await session.run("localStorage.setItem('mine', 'after the reload')")
     type Stored = { mine?: string; note?: string } | null

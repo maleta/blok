@@ -15,6 +15,7 @@
 |---|---|---|
 | 5 | The page has one API, and it is not Blok's: `window.localStorage`, which the runtime keeps in the file (rows 58 to 61). There is no client library, no load or save call and no save command. | A page written for a browser is a document as it is. One path, and no Blok code for the author to learn or keep current. |
 | 8 | Player windows (start, passphrase prompt) in plain TypeScript, no framework. | Small enough. |
+| 64 | An entry page named `index.html` opens at the address of its folder, `/` by default, not at `/index.html`. | Vue Router and React Router with history routes found no route for `/index.html` and showed an empty page (measured). |
 
 ## Sandbox
 
