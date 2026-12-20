@@ -577,10 +577,11 @@ pub fn storage_not_saved<R: Runtime>(app: &AppHandle<R>, open: &mut OpenDoc, err
     show_error(app, &format!("Changes to \"{name}\" are not saved:\n{err}{hint}"));
 }
 
-/// Loads the page again, so it starts from the storage an outside client changed.
+/// Loads the page again, so it starts from the storage an outside client changed. The page script does it on this
+/// event, because it knows the address of the page's file.
 pub fn reload<R: Runtime>(app: &AppHandle<R>, label: &str) {
     if let Some(window) = app.get_webview_window(label) {
-        let _ = window.eval("window.location.reload()");
+        let _ = window.eval("window.dispatchEvent(new Event('blok:reload'))");
     }
 }
 
