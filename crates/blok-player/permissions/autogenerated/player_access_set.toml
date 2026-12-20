@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-player-access-set"
+description = "Enables the player_access_set command without any pre-configured scope."
+commands.allow = ["player_access_set"]
+
+[[permission]]
+identifier = "deny-player-access-set"
+description = "Denies the player_access_set command without any pre-configured scope."
+commands.deny = ["player_access_set"]

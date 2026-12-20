@@ -1,0 +1,5 @@
+{
+  "name": "Todos (Vue)",
+  "encryption": "optional",
+  "external": { "read": ["storage"], "write": ["storage"] }
+}

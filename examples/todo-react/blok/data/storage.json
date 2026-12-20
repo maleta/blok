@@ -1,0 +1,19 @@
+{
+  "todos": {
+    "state": {
+      "items": [
+        {
+          "id": "welcome",
+          "title": "Edit this list; it saves into the file",
+          "done": false
+        },
+        {
+          "id": "copy",
+          "title": "Copy the .blok file and open the copy",
+          "done": false
+        }
+      ]
+    },
+    "version": 0
+  }
+}

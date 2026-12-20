@@ -1,0 +1,10 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "document-windows",
+  "description": "Untrusted document pages on Windows, where their origin is http://blok.<key>.localhost and counts as remote.",
+  "platforms": ["windows"],
+  "local": false,
+  "windows": ["doc-*"],
+  "remote": { "urls": ["http://blok.*.localhost"] },
+  "permissions": ["allow-blok-storage-write"]
+}

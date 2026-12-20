@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  push:
+    # main runs for the build cache that pull requests start from.
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # A pull request, and main, run Windows only: Linux and macOS are checked before the push, with
+        # e2e/run-linux.sh and the macOS steps below on a Mac. A version tag runs all three.
+        os: ${{ fromJSON(startsWith(github.ref, 'refs/tags/v') && '["ubuntu-24.04", "macos-15", "windows-2022"]' || '["windows-2022"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev xvfb dbus-x11 webkit2gtk-driver
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd crates/blok-player build:web
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      # The installers build the player alone, without the features the other crates switch on.
+      - name: Player builds alone
+        if: runner.os == 'Linux'
+        run: cargo build -p blok-player
+      - run: bun run typecheck
+      - run: bun run examples
+      - name: End-to-end (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cargo install tauri-driver --version 2.1.0 --locked
+          SKIP_EXAMPLES=1 e2e/run-linux.sh
+      - name: Smoke test in the player (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cargo build -p blok-player -p blok-cli
+          bun e2e/smoke.ts
+      - name: End-to-end (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo install tauri-driver --version 2.1.0 --locked
+          cargo build -p blok-player -p blok-cli
+          # The driver must match the WebView2 runtime, which is older than the runner's Edge.
+          $webview = (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}').pv
+          Invoke-WebRequest "https://msedgedriver.microsoft.com/$webview/edgedriver_win64.zip" -OutFile edgedriver.zip
+          Expand-Archive edgedriver.zip -DestinationPath edgedriver
+          $env:BLOK_SETTINGS = Join-Path $env:RUNNER_TEMP 'blok-settings.json'
+          $driver = Start-Process tauri-driver -ArgumentList '--port','4444','--native-driver',"$PWD\edgedriver\msedgedriver.exe" -PassThru
+          Start-Sleep -Seconds 2
+          try { bun test ./e2e --timeout 120000; $code = $LASTEXITCODE } finally { Stop-Process -Id $driver.Id }
+          exit $code
+
+  bundle:
+    name: Bundle (${{ matrix.name }})
+    # Installers are published only from a version tag.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-24.04
+            args: --bundles deb,rpm,appimage
+          - name: macos-arm64
+            os: macos-15
+            args: --target aarch64-apple-darwin
+          - name: macos-x64
+            os: macos-15
+            args: --target x86_64-apple-darwin
+          - name: windows-x64
+            os: windows-2022
+            args: --bundles msi,nsis
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.name, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+      - run: bun install --frozen-lockfile
+      - name: Build installers
+        working-directory: crates/blok-player
+        run: bunx tauri build ${{ matrix.args }}
+      - name: Build CLI
+        run: cargo build --release -p blok-cli ${{ startsWith(matrix.name, 'macos') && matrix.args || '' }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: blok-${{ matrix.name }}
+          retention-days: 1
+          path: |
+            target/**/release/bundle/**/*.deb
+            target/**/release/bundle/**/*.rpm
+            target/**/release/bundle/**/*.AppImage
+            target/**/release/bundle/**/*.dmg
+            target/**/release/bundle/**/*.msi
+            target/**/release/bundle/**/*-setup.exe
+            target/**/release/blok
+            target/**/release/blok.exe
+          if-no-files-found: error
+
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: bundle
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches the workspace version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "blok-cli") | .version')
+          test "v$version" = "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+      - name: Collect release files
+        run: |
+          mkdir out
+          find dist -path '*/bundle/*' -type f -exec cp {} out/ \;
+          for name in linux-x64 macos-arm64 macos-x64; do
+            cli=$(find "dist/blok-$name" -name blok -type f)
+            # Artifacts drop the executable bit.
+            chmod +x "$cli"
+            tar -czf "out/blok-cli-$name.tar.gz" -C "$(dirname "$cli")" blok
+          done
+          cp dist/blok-windows-x64/release/blok.exe out/blok-cli-windows-x64.exe
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/* --verify-tag --generate-notes

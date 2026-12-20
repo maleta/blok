@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "document",
+  "description": "Untrusted document pages: only the write of their own storage.",
+  "windows": ["doc-*"],
+  "permissions": ["allow-blok-storage-write"]
+}

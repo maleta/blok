@@ -1,0 +1,5 @@
+{
+  "name": "Todos (Angular)",
+  "encryption": "optional",
+  "external": { "read": ["storage"], "write": ["storage"] }
+}

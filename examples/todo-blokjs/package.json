@@ -1,0 +1,11 @@
+{
+  "name": "@blok/example-todo-blokjs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts"
+  },
+  "dependencies": {
+    "@maleta/blokjs": "0.7.1"
+  }
+}

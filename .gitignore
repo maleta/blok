@@ -1,0 +1,17 @@
+target/
+node_modules/
+dist/
+build/
+artifacts/
+.hutch/
+*.blok.*.tmp
+crates/blok-player/ui/*.js
+crates/blok-player/bridge/
+crates/blok-player/gen/
+examples/*/blok/app/
+examples/*/dist/
+examples/*/.angular/
+examples/dist/
+e2e/fixtures/*/blok/app/
+.claude/
+SESSION_SUMMARIES.md

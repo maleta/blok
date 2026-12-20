@@ -1,0 +1,67 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1d2129;
+  --muted: #5d6573;
+  --border: #d4d8de;
+  --accent: #1f6feb;
+  --accent-fg: #ffffff;
+  --error: #c62828;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17191d;
+    --fg: #e6e8eb;
+    --muted: #9aa1ac;
+    --border: #353a42;
+    --accent: #4c8dff;
+    --error: #ff6b6b;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+h1 { font-size: 17px; font-weight: 600; margin: 0 0 12px; overflow-wrap: anywhere; }
+p { margin: 0 0 12px; color: var(--muted); }
+input {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+button {
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+button:disabled { opacity: 0.6; cursor: default; }
+.error { color: var(--error); }
+.note { font-size: 12px; }
+.start { padding: 48px 40px; }
+.prompt { padding: 24px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 4px 0 10px; padding: 8px 12px; display: grid; gap: 4px; }
+legend { color: var(--muted); font-size: 12px; padding: 0 4px; }
+.choice { display: flex; align-items: center; gap: 8px; }
+.choice input { width: auto; margin: 0; }
+.path { overflow-wrap: anywhere; }
+.access { padding: 24px; }
+.access table { width: 100%; border-collapse: collapse; }
+.access td { padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.access td span { display: block; }
+.access td:last-child { text-align: right; }

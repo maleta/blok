@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "player",
+  "description": "Trusted player windows: start window, prompts and the Outside Access list.",
+  "windows": [
+    "player",
+    "prompt-*",
+    "access"
+  ],
+  "permissions": [
+    "allow-player-open-dialog",
+    "allow-player-prompt-submit",
+    "allow-player-grant-submit",
+    "allow-player-prompt-cancel",
+    "allow-player-access-list",
+    "allow-player-access-revoke",
+    "allow-player-access-state",
+    "allow-player-access-set",
+    "allow-player-access-show"
+  ]
+}

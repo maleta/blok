@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-player-open-dialog"
+description = "Enables the player_open_dialog command without any pre-configured scope."
+commands.allow = ["player_open_dialog"]
+
+[[permission]]
+identifier = "deny-player-open-dialog"
+description = "Denies the player_open_dialog command without any pre-configured scope."
+commands.deny = ["player_open_dialog"]

@@ -1,0 +1,5 @@
+{
+  "name": "Todos (React)",
+  "encryption": "optional",
+  "external": { "read": ["storage"], "write": ["storage"] }
+}

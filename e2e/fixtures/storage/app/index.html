@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Storage</title>
+  </head>
+  <body>
+    <p id="note"></p>
+    <script>
+      document.getElementById('note').textContent = localStorage.getItem('note') ?? ''
+    </script>
+  </body>
+</html>

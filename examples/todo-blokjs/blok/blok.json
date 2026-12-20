@@ -1,0 +1,5 @@
+{
+  "name": "Todos (BlokJS)",
+  "encryption": "optional",
+  "external": { "read": ["storage"], "write": ["storage"] }
+}

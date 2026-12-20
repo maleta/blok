@@ -1,0 +1,5 @@
+{
+  "name": "@blok/e2e",
+  "private": true,
+  "type": "module"
+}

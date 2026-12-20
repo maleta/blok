@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Smoke</title>
+  </head>
+  <body>
+    <p id="opens"></p>
+    <script>
+      // Counts its own openings in the file, so a run can be checked from outside without a WebDriver.
+      const opens = Number(localStorage.getItem('opens') ?? 0) + 1
+      localStorage.setItem('opens', String(opens))
+      document.getElementById('opens').textContent = String(opens)
+    </script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+{
+  "name": "Storage",
+  "external": { "read": ["storage"], "write": ["storage"] }
+}

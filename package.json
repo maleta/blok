@@ -1,0 +1,20 @@
+{
+  "name": "blok",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "crates/blok-player",
+    "examples/*",
+    "e2e"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "examples": "bun examples/build-all.ts",
+    "test:e2e": "bun test ./e2e --timeout 120000",
+    "lock:normalize": "bun scripts/normalize-lock.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.3",
+    "typescript": "7.0.2"
+  }
+}
