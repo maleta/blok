@@ -80,11 +80,14 @@ describe('outside access through blok mcp', () => {
     expect(invalid.text).toContain('INVALID_DATA')
   })
 
-  test('a change to storage loads the page again, and the page writes on from there', async () => {
+  test.each([
+    ['its own address', ''],
+    ['a history route', "history.pushState(null, '', '/settings/view')"],
+  ])('a change to storage loads a page on %s again, and the page writes on from there', async (_, navigate) => {
     const file = await packStorage('outside-storage.blok')
     session = await Session.start(PLAYER, [file])
     await session.waitFor("return document.getElementById('note') !== null")
-    await session.run("localStorage.setItem('mine', 'from the page'); window.before = true")
+    await session.run(`localStorage.setItem('mine', 'from the page'); window.before = true; ${navigate}`)
     mcp = await McpClient.start([BLOK, 'mcp'])
 
     const writing = mcp.call('write_slice', { path: file, slice: 'storage', patch: [{ op: 'add', path: '/note', value: 'from outside' }] })
