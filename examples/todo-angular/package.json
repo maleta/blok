@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun --bun ng build && bun ../copy-app.ts dist/browser"
+    "build": "bun --bun ng build"
   },
   "dependencies": {
     "@angular/common": "22.2.1",

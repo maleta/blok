@@ -1,0 +1,6 @@
+{
+  "name": "Blok tour (Vue)",
+  "encryption": "optional",
+  "external": { "read": ["storage", "guide"], "write": ["storage"] },
+  "permissions": { "network": ["https://api.open-meteo.com"] }
+}

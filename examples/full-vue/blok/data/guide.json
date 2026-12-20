@@ -1,0 +1,6 @@
+{
+  "document": "A tour of Blok with a small task list and a note. The user sees both in the window.",
+  "tasks": "Add a task at the end of /tasks/items in the slice storage. Give it a new id and done: false.",
+  "priority": "Use high only when the user says that the task is urgent.",
+  "note": "The note belongs to the user. Change it only when the user asks for that."
+}

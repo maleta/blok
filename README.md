@@ -4,6 +4,13 @@ A `.blok` file is one portable document that carries its own web app and its own
 
 - Format: [spec/format-v0.md](spec/format-v0.md)
 - Design decisions: [docs/decisions.md](docs/decisions.md)
+- For Claude, Codex and other assistants: [llm-reference.md](llm-reference.md)
+
+## What it is for
+
+- **A tool that an assistant made for you, as a file you keep.** Ask Claude, ChatGPT or Codex for a calculator, a tracker or a planner. The tool and its data become one file that you open, copy and send. There is no hosting, and the code runs in a sandbox.
+- **A document that you and an assistant work on together.** You see an app, and the assistant sees structured data with a schema. You approve its access in the player, and a change that breaks the schema is refused.
+- **Private records without a cloud.** A budget, health notes or client data stay in one file that a passphrase can protect. There is no server and no account, and the page has no network unless you allow it.
 
 ## Install
 
@@ -21,6 +28,14 @@ Download Blok Player for your system from the [latest release](https://github.co
 The `blok` command line tool is a separate download from the same release: unpack `blok-cli-<system>.tar.gz` and move `blok` to a directory on your `PATH` (on Windows, rename `blok-cli-windows-x64.exe` to `blok.exe`). On macOS also run `xattr -d com.apple.quarantine blok`.
 
 ## Make a document
+
+With an assistant, give it the reference and say what you need:
+
+```
+Read https://raw.githubusercontent.com/maleta/blok/main/llm-reference.md and make a .blok document: a reading list with notes and ratings.
+```
+
+Or make it yourself:
 
 ```sh
 blok init my-notes          # a small working source folder
@@ -40,6 +55,8 @@ blok pack dist --name "Trip plan"
 - In the file that data is the slice `storage`. `data/storage.json` in a source folder gives it an initial value. A JSON Schema in `schema/storage.json` is optional, and needed only when outside clients may read or write it.
 - A document has no network. `--allow-network https://api.example.com` names an origin the page may contact for data, images and media, and the player still asks the user at open. Scripts, styles and fonts never come from the network.
 - `blok.json` holds the other manifest fields (`name`, `encryption`, `external`) and is optional.
+
+For a document that uses all of this, open `full-vue.blok` or `full-blokjs.blok` from [examples/](examples/README.md).
 
 ## What is protected
 
@@ -66,7 +83,7 @@ The format is version 0 and can still change in ways that older files do not sur
 | `crates/blok-ipc` | Local channel between the player and outside clients: protocol, socket, client | Rust |
 | `crates/blok-cli` | `blok init`, `dev`, `pack`, `info`, `read`, `seal`, and through the player `status`, `unlock`, `lock`, `mcp` | Rust |
 | `crates/blok-player` | Blok Player (Tauri v2); `web/` holds the `localStorage` of document pages and the player's own windows | Rust, TypeScript in the webview |
-| `examples/` | The same todo list in BlokJS, Vue, React and Angular | |
+| `examples/` | The same todo list in BlokJS, Vue, React and Angular, and a tour of everything a document can do, in Vue and BlokJS | |
 | `e2e/` | End-to-end tests through tauri-driver | TypeScript |
 
 ## Develop

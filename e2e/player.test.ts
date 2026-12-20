@@ -4,7 +4,7 @@ import { $ } from 'bun'
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { BLOK, copyOf, packFixture, packStorage, PASSPHRASE, PLAYER, readSlice, readTodos, ROOT, waitForFile, waitForPlayerExit, work, type Todos } from './helpers'
+import { BLOK, copyOf, packFixture, packFull, packStorage, packTodos, PASSPHRASE, PLAYER, readSlice, readTodos, ROOT, waitForFile, waitForPlayerExit, work, type Todos } from './helpers'
 import { Session } from './webdriver'
 
 let session: Session | null = null
@@ -21,33 +21,52 @@ beforeAll(async () => {
   await packFixture('notes')
 })
 
-/** Adds one todo and ticks the first, through the page, then waits for both in the file. */
-async function editTodos(s: Session, file: string, passphrase?: string) {
+/** Adds one todo to the `existing` ones and ticks the first, through the page, then waits for both in the file. */
+async function editTodos(s: Session, file: string, existing: number, passphrase?: string) {
   const step = (name: string) => process.env.E2E_DEBUG && console.log(`  ${new Date().toISOString().slice(11, 23)} ${name}`)
   step('wait for list')
-  await s.waitFor("return document.querySelectorAll('li').length === 2")
+  await s.waitFor(`return document.querySelector('form') !== null && document.querySelectorAll('li').length === ${existing}`)
   step('type')
   await s.type('input[type=text]', 'Written by e2e')
   step('submit')
   await s.click('form button[type=submit]')
+  step('wait for the new item')
+  await s.waitFor(`return document.querySelectorAll('li').length === ${existing + 1}`)
   step('tick')
   await s.click('li input[type=checkbox]')
-  step('wait for 3 items')
-  await s.waitFor("return document.querySelectorAll('li').length === 3")
   step('wait for file')
-  return waitForFile(file, t => t.items.length === 3 && t.items[0]!.done && t.items[2]!.title === 'Written by e2e', passphrase)
+  return waitForFile(file, t => t.items.length === existing + 1 && t.items[0]!.done && t.items[existing]!.title === 'Written by e2e', passphrase)
 }
 
 describe.each(['todo-blokjs', 'todo-vue', 'todo-react', 'todo-angular'])('%s', example => {
-  test('loads the file, saves edits into it, and keeps them across reopening', async () => {
+  test('starts empty, saves edits into it, and keeps them across reopening', async () => {
     const file = copyOf(example)
     session = await Session.start(PLAYER, [file])
-    await editTodos(session, file)
+    await editTodos(session, file, 0)
     await endSession()
 
     session = await Session.start(PLAYER, [file])
-    await session.waitFor("return document.querySelectorAll('li').length === 3")
+    await session.waitFor("return document.querySelectorAll('li').length === 1")
     expect(await session.run<boolean>("return document.querySelector('li input[type=checkbox]').checked")).toBe(true)
+  })
+})
+
+describe.each(['full-vue', 'full-blokjs'])('%s', example => {
+  test('shows its starting data, saves edits, and cannot leave the sandbox', async () => {
+    const file = await packFull(example)
+    session = await Session.start(PLAYER, [file])
+    await session.waitFor("return document.querySelectorAll('.tasks li').length === 3")
+    await session.type('#save input[type=text]', 'Written by e2e')
+    await session.click('#save button[type=submit]')
+    await session.type('#save textarea', 'Noted by e2e')
+    type Stored = { tasks: { items: Array<{ title: string }> }; note: string }
+    const saved = (s: Stored) => s.tasks.items[3]?.title === 'Written by e2e' && s.note.includes('Noted by e2e')
+    for (const deadline = Date.now() + 10000; !saved(await readSlice<Stored>(file, 'storage')) && Date.now() < deadline; ) await Bun.sleep(100)
+    expect(saved(await readSlice<Stored>(file, 'storage'))).toBe(true)
+
+    await session.click('#sandbox button')
+    const results = await session.waitFor<string[]>("const all = [...document.querySelectorAll('.results strong')].map(e => e.textContent); return all.length > 0 && all")
+    expect(results).toEqual(results.map(() => 'blocked'))
   })
 })
 
@@ -96,8 +115,7 @@ describe('sandbox', () => {
 
 describe('encryption', () => {
   test('an encrypted document opens after the passphrase prompt and saves encrypted', async () => {
-    const file = join(work, 'secret.blok')
-    await $`echo ${PASSPHRASE} | ${BLOK} pack ${join(ROOT, 'examples', 'todo-vue', 'blok')} -o ${file} --password-stdin`.quiet()
+    const file = await packTodos(['--password-stdin'])
 
     session = await Session.start(PLAYER, [file])
     await session.switchToTitle('Blok Player')
@@ -108,13 +126,12 @@ describe('encryption', () => {
     await session.clickToClose('button[type=submit]')
 
     await session.switchToTitle('Todos')
-    await editTodos(session, file, PASSPHRASE)
+    await editTodos(session, file, 2, PASSPHRASE)
     expect(readFileSync(file).includes('Written by e2e')).toBe(false)
   })
 
   test('a document that requires encryption asks for a new passphrase on first open', async () => {
-    const file = join(work, 'required.blok')
-    await $`${BLOK} pack ${join(ROOT, 'examples', 'todo-vue', 'blok')} -o ${file} --encrypt required`.quiet()
+    const file = await packTodos(['--encrypt', 'required'])
     expect(JSON.parse(await $`${BLOK} info ${file} --json`.quiet().text()).encrypted).toBe(false)
 
     session = await Session.start(PLAYER, [file])
