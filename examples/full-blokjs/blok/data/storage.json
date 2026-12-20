@@ -1,0 +1,10 @@
+{
+  "tasks": {
+    "items": [
+      { "id": "edit", "title": "Change this list, it saves into the file", "priority": "high", "done": false },
+      { "id": "copy", "title": "Copy the .blok file and open the copy", "priority": "normal", "done": false },
+      { "id": "open", "title": "Open the tour", "priority": "low", "done": true }
+    ]
+  },
+  "note": "A note is plain text in the file."
+}

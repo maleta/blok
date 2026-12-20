@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { $ } from 'bun'
 import { realpathSync } from 'node:fs'
 import { join } from 'node:path'
-import { BLOK, copyOf, packFixture, packStorage, PASSPHRASE, PLAYER, readSlice, readTodos, ROOT, setOutsideAccess, todosIn, waitForPlayerExit, work } from './helpers'
+import { BLOK, packFixture, packFull, packStorage, packTodos, PASSPHRASE, PLAYER, readSlice, readTodos, setOutsideAccess, todosIn, waitForPlayerExit, work } from './helpers'
 import { McpClient } from './mcp-client'
 import { Session } from './webdriver'
 
@@ -44,7 +44,7 @@ const addTodo = (id: string, title: string) => [{ op: 'add', path: '/todos/items
 
 describe('outside access through blok mcp', () => {
   test('reads and changes an open document after approval, and the page updates', async () => {
-    const file = copyOf('todo-vue')
+    const file = await packTodos()
     const { s, m } = await openWithAssistant(file)
 
     const tools = (await m.request('tools/list', {})) as { tools: Array<{ name: string }> }
@@ -99,8 +99,26 @@ describe('outside access through blok mcp', () => {
     expect(await readSlice<Stored>(file, 'storage')).toEqual({ mine: 'after the reload', note: 'from outside' })
   })
 
+  test.each(['full-vue', 'full-blokjs'])('%s: an assistant reads the guide and adds a task, and the page shows it', async example => {
+    const file = await packFull(example)
+    session = await Session.start(PLAYER, [file])
+    await session.waitFor("return document.querySelectorAll('.tasks li').length === 3")
+    mcp = await McpClient.start([BLOK, 'mcp'])
+
+    const reading = mcp.call('read_slice', { path: file, slice: 'guide' })
+    await approve(session, 'close', /wants to read "guide"/)
+    expect((await reading).value).toHaveProperty('tasks')
+
+    const task = { id: 'mcp', title: 'Added by the assistant', priority: 'normal', done: false }
+    const writing = mcp.call('write_slice', { path: file, slice: 'storage', patch: [{ op: 'add', path: '/tasks/items/-', value: task }] })
+    await approve(session, 'close', /wants to read and change "storage"/)
+    expect((await writing).ok).toBe(true)
+    await session.switchToTitle('Blok tour')
+    await session.waitFor("return document.querySelectorAll('.tasks li').length === 4")
+  })
+
   test('a denied request fails without touching the file', async () => {
-    const file = copyOf('todo-vue')
+    const file = await packTodos()
     const { s, m } = await openWithAssistant(file)
     const writing = m.call('write_slice', { path: file, slice: 'storage', patch: addTodo('x', 'Never') })
     await s.switchToTitle('Blok Player')
@@ -112,7 +130,7 @@ describe('outside access through blok mcp', () => {
   })
 
   test('a client without access cannot close a document window', async () => {
-    const file = copyOf('todo-react')
+    const file = await packTodos()
     const { s } = await openWithAssistant(file)
     const lock = await $`${BLOK} lock ${file}`.nothrow().quiet()
     expect(lock.exitCode).not.toBe(0)
@@ -121,7 +139,7 @@ describe('outside access through blok mcp', () => {
   })
 
   test('slices the manifest does not expose are refused without asking', async () => {
-    const file = copyOf('todo-vue')
+    const file = await packTodos()
     const { m } = await openWithAssistant(file)
     const result = await m.call('read_slice', { path: join(work, 'probe.blok'), slice: 'probe' })
     expect(result.ok).toBe(false)
@@ -129,9 +147,8 @@ describe('outside access through blok mcp', () => {
   })
 
   test('a closed encrypted document opens in the background, unlocked by the approval', async () => {
-    const shown = copyOf('todo-vue')
-    const secret = join(work, `secret-${crypto.randomUUID().slice(0, 8)}.blok`)
-    await $`echo ${PASSPHRASE} | ${BLOK} pack ${join(ROOT, 'examples', 'todo-vue', 'blok')} -o ${secret} --password-stdin`.quiet()
+    const shown = await packTodos()
+    const secret = await packTodos(['--password-stdin'])
     const { s, m } = await openWithAssistant(shown)
 
     const reading = m.call('read_slice', { path: secret, slice: 'storage' })

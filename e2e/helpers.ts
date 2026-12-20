@@ -1,5 +1,5 @@
 import { $ } from 'bun'
-import { copyFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -39,6 +39,31 @@ export async function packFixture(name: string): Promise<void> {
 export async function packStorage(name: string): Promise<string> {
   const file = join(work, name)
   await $`${BLOK} pack ${join(import.meta.dir, 'fixtures', 'storage')} -o ${file}`.quiet()
+  return file
+}
+
+/** Packs the page of the Vue example with the todos fixture: two todos, a schema and outside access. Needs the built examples. */
+export async function packTodos(flags: string[] = []): Promise<string> {
+  const source = join(work, 'todos-source')
+  cpSync(join(import.meta.dir, 'fixtures', 'todos'), source, { recursive: true })
+  cpSync(join(ROOT, 'examples', 'todo-vue', 'dist'), join(source, 'app'), { recursive: true })
+  const file = join(work, `todos-${crypto.randomUUID().slice(0, 8)}.blok`)
+  const pack = flags.includes('--password-stdin') ? $`echo ${PASSPHRASE} | ${BLOK} pack ${source} -o ${file} ${flags}` : $`${BLOK} pack ${source} -o ${file} ${flags}`
+  await pack.quiet()
+  return file
+}
+
+/**
+ * Packs a full example without its network addresses: the player asks about them in a system dialog, which
+ * WebDriver cannot answer. Needs the built examples.
+ */
+export async function packFull(example: string): Promise<string> {
+  const source = join(work, `${example}-source`)
+  cpSync(join(ROOT, 'examples', example, 'blok'), source, { recursive: true })
+  const manifest = join(source, 'blok.json')
+  writeFileSync(manifest, JSON.stringify({ ...JSON.parse(readFileSync(manifest, 'utf8')), permissions: {} }))
+  const file = join(work, `${example}-${crypto.randomUUID().slice(0, 8)}.blok`)
+  await $`${BLOK} pack ${source} -o ${file}`.quiet()
   return file
 }
 
